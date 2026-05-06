@@ -175,7 +175,7 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 				health_fail = true;
 			}
 		}
-		if (cfg.resolver_set == 'dnsmasq.nftset' && !env.resolver_set_supported) {
+		if ((cfg.resolver_set == 'dnsmasq.nftset' || cfg.resolver_set == 'unbound.nftset') && !env.resolver_set_supported) {
 			push(state.warnings, { code: 'warningResolverNotSupported' });
 		}
 		let ctx_dhcp = config.uci_ctx('dhcp');
@@ -1934,6 +1934,7 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 				dnsmasq_installed: env.dnsmasq_installed,
 				unbound_installed: env.unbound_installed,
 				dnsmasq_nftset_support: env.dnsmasq_nftset_supported,
+				unbound_nftset_support: env.unbound_nftset_supported,
 			},
 			ifacesTriggers: ifaces_triggers,
 		};
@@ -2184,6 +2185,10 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 		printf('%s', replace(status_text, /\\n/g, '\n'));
 		printf('===== dnsmasq version =====\n');
 		_exec_print("dnsmasq --version 2>/dev/null | sed '/^$/,$d'");
+		if (cfg.resolver_set == 'unbound.nftset') {
+			printf('===== unbound version =====\n');
+			_exec_print("unbound -V 2>/dev/null | sed '/^$/,$d'");
+		}
 
 		if (nft.nft_file.exists('netifd')) {
 			printf('===== %s nft netifd file =====\n', pkg.name);
@@ -2221,6 +2226,16 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 		if (stat(pkg.dnsmasq_file)?.size > 0) {
 			printf('===== dnsmasq nft sets in %s =====\n', pkg.dnsmasq_file);
 			printf('%s', readfile(pkg.dnsmasq_file) || '');
+		}
+		if (cfg.resolver_set == 'unbound.nftset') {
+			if (stat(pkg.unbound_srv_file)?.size > 0) {
+				printf('===== unbound local-zones in %s =====\n', pkg.unbound_srv_file);
+				printf('%s', readfile(pkg.unbound_srv_file) || '');
+			}
+			if (stat(pkg.unbound_ext_file)?.size > 0) {
+				printf('===== unbound nftset in %s =====\n', pkg.unbound_ext_file);
+				printf('%s', readfile(pkg.unbound_ext_file) || '');
+			}
 		}
 
 		printf('===== %s tables & routing =====\n', pkg.name);
@@ -2349,6 +2364,7 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 				dnsmasq_installed: env.dnsmasq_installed,
 				unbound_installed: env.unbound_installed,
 				dnsmasq_nftset_support: env.dnsmasq_nftset_supported,
+				unbound_nftset_support: env.unbound_nftset_supported,
 			},
 		};
 		return result;
@@ -2364,6 +2380,7 @@ function create_pbr(fs_mod, uci_mod, ubus_mod) {
 			dnsmasq_installed: env.dnsmasq_installed,
 			unbound_installed: env.unbound_installed,
 			dnsmasq_nftset_support: env.dnsmasq_nftset_supported,
+			unbound_nftset_support: env.unbound_nftset_supported,
 		};
 		return result;
 	}

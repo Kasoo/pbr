@@ -19,6 +19,7 @@ function create_platform(fs_mod, config, sh, pkg, V) {
 		adguardhome_installed: false,
 		dnsmasq_features: '',
 		dnsmasq_nftset_supported: false,
+		unbound_nftset_supported: false,
 		resolver_set_supported: false,
 		agh_config_file: '/etc/AdGuardHome/AdGuardHome.yaml',
 
@@ -78,8 +79,14 @@ function create_platform(fs_mod, config, sh, pkg, V) {
 				env.dnsmasq_features = sh.exec("dnsmasq --version 2>/dev/null | grep -m1 'Compile time options:' | cut -d: -f2") + ' ';
 			env.dnsmasq_nftset_supported = index(env.dnsmasq_features, ' nftset ') >= 0;
 		}
+		if (env.unbound_installed) {
+			let ub_ver = sh.exec('unbound -V 2>/dev/null') || sh.exec('unbound -v 2>/dev/null');
+			env.unbound_nftset_supported = index(ub_ver, 'nftset') >= 0;
+		}
 		if (cfg.resolver_set == 'dnsmasq.nftset') {
 			env.resolver_set_supported = !!env.dnsmasq_nftset_supported;
+		} else if (cfg.resolver_set == 'unbound.nftset') {
+			env.resolver_set_supported = !!env.unbound_nftset_supported;
 		} else {
 			env.resolver_set_supported = !cfg.resolver_set || cfg.resolver_set == 'none' || false;
 		}

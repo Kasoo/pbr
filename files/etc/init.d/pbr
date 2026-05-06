@@ -203,7 +203,7 @@ load_validate_config() {
 		'enabled:bool:0' \
 		'strict_enforcement:bool:1' \
 		'ipv6_enabled:bool:0' \
-		'resolver_set:or("", "none", "dnsmasq.nftset")' \
+		'resolver_set:or("", "none", "dnsmasq.nftset", "unbound.nftset")' \
 		'resolver_instance:list(or(integer, string)):*' \
 		'verbosity:range(0,2):2' \
 		'uplink_mark:regex("[A-Fa-f0-9]{8}"):00010000' \

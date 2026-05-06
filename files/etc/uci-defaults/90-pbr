@@ -44,18 +44,19 @@ uci -q delete pbr.config.webui_supported_protocol
 uci -q delete pbr.config.webui_show_ignore_target
 [ -n "$(uci changes pbr)" ] && uci_commit pbr
 
-# ── Part 2: NFT resolver setup ───────────────────────────────────────
-
-if [ "$(uci_get 'pbr' 'config' 'resolver_set')" != 'dnsmasq.nftset' ]; then
-	if check_dnsmasq_nftset; then
-		echo -n "Setting resolver_set to 'dnsmasq.nftset'... "
-		uci_set 'pbr' 'config' 'resolver_set' 'dnsmasq.nftset' && echo "OK" || echo "FAIL"
-	else
-		echo -n "Setting resolver_set to 'none'... "
+# ── Part 2: clean up legacy/invalid resolver_set values ──────────────
+# Only reset resolver_set if it holds a value we don't recognise
+# (e.g. migrated from the old ipset-era 'resolver_ipset' string).
+# Recognised values, including the user's explicit choice, are left
+# untouched.
+case "$(uci_get 'pbr' 'config' 'resolver_set')" in
+	dnsmasq.nftset|unbound.nftset|none|'') ;;
+	*)
+		echo -n "Resetting unrecognised resolver_set to 'none'... "
 		uci_set 'pbr' 'config' 'resolver_set' 'none' && echo "OK" || echo "FAIL"
-	fi
-	uci_commit 'pbr'
-fi
+		uci_commit 'pbr'
+		;;
+esac
 
 # ── Part 3: Version tracking ─────────────────────────────────────────
 
